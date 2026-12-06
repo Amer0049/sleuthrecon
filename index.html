@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="SleuthRecon builds public OSINT links for a domain you are authorized to research. A free collection, work in progress. Made by Shadow Mimo.">
+  <title>SleuthRecon — public recon links</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#target">Skip to search</a>
+
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <span class="mark-ring"></span>
+          <span class="mark-dot"></span>
+        </span>
+        <div class="brand-text">
+          <p class="name">SleuthRecon</p>
+          <p class="tag">Public recon links for authorized research</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">A free OSINT link collection, work in progress, more sources coming.</p>
+        <h1>Look up a domain you are allowed to test.</h1>
+        <p class="lede">Type a domain and SleuthRecon builds outbound links to free public OSINT tools. Nothing is scanned, stored, or sent through this page.</p>
+
+        <form id="target" class="search" action="#" method="get">
+          <div class="fields">
+            <div class="field">
+              <label for="domain">Domain</label>
+              <input id="domain" name="domain" type="text" value="example.com" spellcheck="false" autocomplete="off" autocapitalize="none" inputmode="url" placeholder="example.com">
+            </div>
+            <div class="field field-ip">
+              <label for="ip">IP <span class="optional">(optional)</span></label>
+              <input id="ip" name="ip" type="text" value="" spellcheck="false" autocomplete="off" autocapitalize="none" inputmode="text" placeholder="IPv4 or IPv6">
+            </div>
+          </div>
+          <p id="status" class="status" role="status"></p>
+        </form>
+
+        <p class="notice">For authorized research and education only. Use these links against targets you have permission to investigate, such as your own systems or an approved lab.</p>
+      </div>
+    </section>
+
+    <section class="results wrap" id="results" aria-label="Tool links">
+      <!-- Category cards are rendered by app.js so every href is URL-encoded. -->
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p class="credit">Made by Shadow Mimo</p>
+      <p class="footer-links">
+        <a href="https://github.com/Amer0049" rel="noopener noreferrer" target="_blank">GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

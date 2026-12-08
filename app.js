@@ -14,7 +14,9 @@
       tools: [
         { name: "crt.sh", template: "https://crt.sh/?q=%25.{domain}" },
         { name: "RapidDNS", template: "https://rapiddns.io/subdomain/{domain}" },
-        { name: "SecurityTrails", template: "https://securitytrails.com/domain/{domain}" }
+        { name: "SecurityTrails", template: "https://securitytrails.com/domain/{domain}" },
+        { name: "Subdomain Center", template: "https://www.subdomain.center/?domain={domain}" },
+        { name: "DNSDumpster", template: "https://dnsdumpster.com/" }
       ]
     },
     {
@@ -24,7 +26,9 @@
       tools: [
         { name: "nslookup.io", template: "https://www.nslookup.io/domains/{domain}/dns-records/" },
         { name: "ViewDNS Report", template: "https://viewdns.info/dnsreport/?domain={domain}" },
-        { name: "who.is", template: "https://who.is/whois/{domain}" }
+        { name: "who.is", template: "https://who.is/whois/{domain}" },
+        { name: "DNSlytics", template: "https://search.dnslytics.com/search?q={domain}" },
+        { name: "MXToolbox", template: "https://mxtoolbox.com/SuperTool.aspx?action=mx%3a{domain}&run=toolpage" }
       ]
     },
     {
@@ -46,7 +50,9 @@
         { name: "Netcraft", template: "https://sitereport.netcraft.com/?url={domain}" },
         { name: "Shodan", template: "https://www.shodan.io/domain/{domain}" },
         { name: "SSL Labs", template: "https://www.ssllabs.com/ssltest/analyze.html?d={domain}&latest" },
-        { name: "Security Headers", template: "https://securityheaders.com/?q={domain}" }
+        { name: "Security Headers", template: "https://securityheaders.com/?q={domain}" },
+        { name: "Censys", template: "https://platform.censys.io/search?q={domain}" },
+        { name: "Mozilla Observatory", template: "https://developer.mozilla.org/en-US/observatory/analyze?host={domain}" }
       ]
     },
     {
@@ -83,7 +89,9 @@
         { name: "VirusTotal (IP)", template: "https://www.virustotal.com/gui/ip-address/{ip}", needs: "ip" },
         { name: "URLVoid", template: "https://www.urlvoid.com/scan/{domain}/" },
         { name: "OTX", template: "https://otx.alienvault.com/indicator/domain/{domain}" },
-        { name: "Safe Browsing", template: "https://transparencyreport.google.com/safe-browsing/search?url={domain}" }
+        { name: "Safe Browsing", template: "https://transparencyreport.google.com/safe-browsing/search?url={domain}" },
+        { name: "Pulsedive", template: "https://pulsedive.com/indicator/{domain}" },
+        { name: "URLhaus", template: "https://urlhaus.abuse.ch/host/{domain}/" }
       ]
     },
     {
@@ -95,6 +103,9 @@
         { name: "Google PDFs", template: "https://www.google.com/search?q=site%3A{domain}%20filetype%3Apdf" },
         { name: "Google inurl:api", template: "https://www.google.com/search?q=site%3A{domain}%20inurl%3Aapi" },
         { name: "Google \"index of\"", template: "https://www.google.com/search?q=site%3A{domain}%20intitle%3A%22index+of%22" },
+        { name: "Google swagger/openapi", template: "https://www.google.com/search?q=site%3A{domain}%20(inurl%3Aswagger%20OR%20inurl%3Aopenapi)" },
+        { name: "Google graphql", template: "https://www.google.com/search?q=site%3A{domain}%20inurl%3Agraphql" },
+        { name: "Google login/admin", template: "https://www.google.com/search?q=site%3A{domain}%20(inurl%3Alogin%20OR%20inurl%3Aadmin)" },
         { name: "Bing site:", template: "https://www.bing.com/search?q=site%3A{domain}" },
         { name: "Bing PDFs", template: "https://www.bing.com/search?q=site%3A{domain}%20filetype%3Apdf" },
         { name: "DuckDuckGo site:", template: "https://duckduckgo.com/?q=site%3A{domain}" }
@@ -260,20 +271,362 @@
     render();
   }
 
+  // ---------------------------------------------------------------------------
+  // Built-in tools: Google dork builder and encoding toolkit.
+  // Everything below runs locally in the browser. No network calls are made.
+  // ---------------------------------------------------------------------------
+
+  var SEARCH_ENGINES = {
+    google: "https://www.google.com/search?q=",
+    bing: "https://www.bing.com/search?q="
+  };
+
+  function quoteTerm(value) {
+    var v = String(value || "").trim().replace(/"/g, "");
+    if (!v) return "";
+    return /\s/.test(v) ? '"' + v + '"' : v;
+  }
+
+  // options: { site: bool, filetype: string, inurl: string, intitle: string, intext: string, ext: string, extra: string }
+  function buildDorkQuery(domain, options) {
+    var opts = options || {};
+    var parts = [];
+    if (opts.site && domain) parts.push("site:" + domain);
+    ["filetype", "ext", "inurl", "intitle", "intext"].forEach(function (op) {
+      var term = quoteTerm(opts[op]);
+      if (term) parts.push(op + ":" + term);
+    });
+    var extra = String(opts.extra || "").trim();
+    if (extra) parts.push(extra);
+    return parts.join(" ");
+  }
+
+  function buildSearchUrl(engine, query) {
+    var base = SEARCH_ENGINES[engine];
+    if (!base || !query) return null;
+    return base + encodeURIComponent(query);
+  }
+
+  function bytesToBase64(bytes) {
+    var binary = "";
+    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  function base64ToBytes(text) {
+    var clean = String(text || "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean) || clean.length % 4 === 1) {
+      throw new Error("Input is not valid Base64.");
+    }
+    while (clean.length % 4 !== 0) clean += "=";
+    var binary;
+    try {
+      binary = atob(clean);
+    } catch (err) {
+      throw new Error("Input is not valid Base64.");
+    }
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function utf8Encode(text) {
+    return new TextEncoder().encode(String(text));
+  }
+
+  function utf8Decode(bytes) {
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch (err) {
+      throw new Error("Decoded bytes are not valid UTF-8 text.");
+    }
+  }
+
+  function bytesToHex(bytes) {
+    var out = "";
+    for (var i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, "0");
+    return out;
+  }
+
+  function hexToBytes(text) {
+    var clean = String(text || "").replace(/^0x/i, "").replace(/[\s:,-]+/g, "");
+    if (!clean || !/^[0-9a-f]+$/i.test(clean) || clean.length % 2 !== 0) {
+      throw new Error("Input is not valid hex (use pairs of 0-9 and a-f).");
+    }
+    var bytes = new Uint8Array(clean.length / 2);
+    for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(clean.substr(i * 2, 2), 16);
+    return bytes;
+  }
+
+  var ENCODERS = {
+    b64e: function (text) { return bytesToBase64(utf8Encode(text)); },
+    b64d: function (text) { return utf8Decode(base64ToBytes(text)); },
+    urle: function (text) { return encodeURIComponent(text); },
+    urld: function (text) {
+      try {
+        return decodeURIComponent(String(text).replace(/\+/g, "%20"));
+      } catch (err) {
+        throw new Error("Input is not valid URL-encoded text.");
+      }
+    },
+    hexe: function (text) { return bytesToHex(utf8Encode(text)); },
+    hexd: function (text) { return utf8Decode(hexToBytes(text)); }
+  };
+
+  function transform(mode, text) {
+    if (!Object.prototype.hasOwnProperty.call(ENCODERS, mode)) {
+      return { ok: false, error: "Unknown operation." };
+    }
+    try {
+      return { ok: true, value: ENCODERS[mode](String(text || "")) };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : "Could not process the input." };
+    }
+  }
+
+  function decodeJwtPart(part) {
+    var text = utf8Decode(base64ToBytes(part));
+    try {
+      return JSON.stringify(JSON.parse(text), null, 2);
+    } catch (err) {
+      return text;
+    }
+  }
+
+  function formatJwtTime(seconds) {
+    var d = new Date(seconds * 1000);
+    if (isNaN(d.getTime())) return null;
+    return d.toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
+  }
+
+  // Decode only: the signature is shown as present or absent and is never checked.
+  function decodeJwt(token) {
+    var raw = String(token || "").trim().replace(/^Bearer\s+/i, "");
+    if (!raw) return { ok: false, error: "Paste a JWT to decode." };
+    var parts = raw.split(".");
+    if (parts.length !== 3 && parts.length !== 5) {
+      return { ok: false, error: "A JWT has three dot-separated parts (five if encrypted). This input has " + parts.length + "." };
+    }
+    if (parts.length === 5) {
+      return { ok: false, error: "This looks like an encrypted JWT (JWE). Its payload cannot be decoded without the key." };
+    }
+    var header, payload;
+    try {
+      header = decodeJwtPart(parts[0]);
+      payload = decodeJwtPart(parts[1]);
+    } catch (err) {
+      return { ok: false, error: "Could not decode the token. Check that it is a complete JWT." };
+    }
+    var times = [];
+    try {
+      var claims = JSON.parse(payload);
+      [["iat", "Issued"], ["nbf", "Not before"], ["exp", "Expires"]].forEach(function (pair) {
+        var v = claims && claims[pair[0]];
+        if (typeof v === "number") {
+          var t = formatJwtTime(v);
+          if (t) {
+            var note = "";
+            if (pair[0] === "exp") note = v * 1000 < Date.now() ? " (expired)" : " (not expired)";
+            times.push(pair[1] + " (" + pair[0] + "): " + t + note);
+          }
+        }
+      });
+    } catch (err) {
+      // Payload is not JSON; skip timestamps.
+    }
+    return {
+      ok: true,
+      header: header,
+      payload: payload,
+      signature: parts[2] ? "present" : "empty",
+      times: times
+    };
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (err) {
+        ok = false;
+      }
+      document.body.removeChild(area);
+      if (ok) resolve(); else reject(new Error("copy failed"));
+    });
+  }
+
+  function setLink(node, href) {
+    if (!node) return;
+    if (href) {
+      node.setAttribute("href", href);
+      node.classList.remove("is-off");
+      node.removeAttribute("aria-disabled");
+    } else {
+      node.removeAttribute("href");
+      node.classList.add("is-off");
+      node.setAttribute("aria-disabled", "true");
+    }
+  }
+
+  function bindDorkBuilder() {
+    var domainInput = document.getElementById("domain");
+    var extra = document.getElementById("dork-extra");
+    var queryOut = document.getElementById("dork-query");
+    var google = document.getElementById("dork-google");
+    var bing = document.getElementById("dork-bing");
+    var copyQuery = document.getElementById("dork-copy-query");
+    var copyGoogle = document.getElementById("dork-copy-google");
+    var status = document.getElementById("dork-status");
+    var ops = Array.prototype.slice.call(document.querySelectorAll("#dork-builder input[data-op]"));
+    if (!domainInput || !extra || !queryOut || !google || !bing || !copyQuery || !copyGoogle) return;
+
+    var current = { query: "", google: null };
+
+    function readOptions() {
+      var opts = { extra: extra.value };
+      ops.forEach(function (box) {
+        var op = box.getAttribute("data-op");
+        if (!box.checked) return;
+        if (op === "site") {
+          opts.site = true;
+          return;
+        }
+        var field = document.getElementById("dork-" + op);
+        var value = field ? field.value.trim() : "";
+        if (op === "filetype" || value) opts[op] = op === "filetype" ? field.value : value;
+      });
+      return opts;
+    }
+
+    function render() {
+      var domainResult = normalizeDomain(domainInput.value);
+      var query = buildDorkQuery(domainResult.ok ? domainResult.value : "", readOptions());
+      current.query = query;
+      current.google = buildSearchUrl("google", query);
+      queryOut.textContent = query || "Choose at least one operator or enter extra terms.";
+      setLink(google, current.google);
+      setLink(bing, buildSearchUrl("bing", query));
+      status.textContent = "";
+    }
+
+    function flash(message) {
+      status.textContent = message;
+    }
+
+    copyQuery.addEventListener("click", function () {
+      if (!current.query) return flash("Nothing to copy yet.");
+      copyText(current.query).then(function () { flash("Query copied."); }, function () { flash("Copy failed. Select the query and copy it manually."); });
+    });
+    copyGoogle.addEventListener("click", function () {
+      if (!current.google) return flash("Nothing to copy yet.");
+      copyText(current.google).then(function () { flash("Google link copied."); }, function () { flash("Copy failed. Open the link and copy it from the address bar."); });
+    });
+
+    [domainInput, extra].concat(ops).forEach(function (el) {
+      el.addEventListener("input", render);
+      el.addEventListener("change", render);
+    });
+    ["filetype", "inurl", "intitle", "intext", "ext"].forEach(function (op) {
+      var field = document.getElementById("dork-" + op);
+      if (field) field.addEventListener("input", render);
+    });
+    render();
+  }
+
+  function bindEncodingToolkit() {
+    var input = document.getElementById("enc-input");
+    var output = document.getElementById("enc-output");
+    var copy = document.getElementById("enc-copy");
+    var status = document.getElementById("enc-status");
+    var jwtParts = document.getElementById("jwt-parts");
+    var jwtHeader = document.getElementById("jwt-header");
+    var jwtPayload = document.getElementById("jwt-payload");
+    var jwtTimes = document.getElementById("jwt-times");
+    var buttons = Array.prototype.slice.call(document.querySelectorAll("#encoding-toolkit button[data-enc]"));
+    if (!input || !output || !status || !jwtParts || buttons.length === 0) return;
+
+    buttons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        var mode = button.getAttribute("data-enc");
+        status.textContent = "";
+        if (mode === "jwt") {
+          var jwt = decodeJwt(input.value);
+          if (!jwt.ok) {
+            jwtParts.hidden = true;
+            output.value = "";
+            status.textContent = jwt.error;
+            status.classList.add("is-error");
+            return;
+          }
+          jwtParts.hidden = false;
+          jwtHeader.value = jwt.header;
+          jwtPayload.value = jwt.payload;
+          jwtTimes.textContent = jwt.times.join(" · ");
+          output.value = jwt.header + "\n\n" + jwt.payload;
+          status.classList.remove("is-error");
+          status.textContent = "JWT decoded. Signature " + jwt.signature + ", not verified.";
+          return;
+        }
+        jwtParts.hidden = true;
+        var result = transform(mode, input.value);
+        if (!result.ok) {
+          output.value = "";
+          status.textContent = result.error;
+          status.classList.add("is-error");
+          return;
+        }
+        output.value = result.value;
+        status.classList.remove("is-error");
+      });
+    });
+
+    if (copy) {
+      copy.addEventListener("click", function () {
+        if (!output.value) {
+          status.textContent = "Nothing to copy yet.";
+          return;
+        }
+        copyText(output.value).then(function () { status.textContent = "Output copied."; }, function () { status.textContent = "Copy failed. Select the output and copy it manually."; });
+      });
+    }
+  }
+
+  function bindUtilities() {
+    bindDorkBuilder();
+    bindEncodingToolkit();
+  }
+
   var api = {
     DOMAIN_RE: DOMAIN_RE,
     IPV4_RE: IPV4_RE,
     CATEGORIES: CATEGORIES,
     normalizeDomain: normalizeDomain,
     normalizeIP: normalizeIP,
-    buildHref: buildHref
+    buildHref: buildHref,
+    buildDorkQuery: buildDorkQuery,
+    buildSearchUrl: buildSearchUrl,
+    transform: transform,
+    decodeJwt: decodeJwt
   };
 
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", bindUi);
+      document.addEventListener("DOMContentLoaded", bindUtilities);
     } else {
       bindUi();
+      bindUtilities();
     }
   }
 

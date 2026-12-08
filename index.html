@@ -32,7 +32,7 @@
   <main>
     <section class="hero">
       <div class="wrap">
-        <p class="eyebrow">A free OSINT link collection, work in progress, more sources coming.</p>
+        <p class="eyebrow">A free OSINT link collection with a dork builder and encoding toolkit, work in progress.</p>
         <h1>Look up a domain you are allowed to test.</h1>
         <p class="lede">Type a domain and SleuthRecon builds outbound links to free public OSINT tools. Nothing is scanned, stored, or sent through this page.</p>
 
@@ -56,6 +56,124 @@
 
     <section class="results wrap" id="results" aria-label="Tool links">
       <!-- Category cards are rendered by app.js so every href is URL-encoded. -->
+    </section>
+
+    <section class="utilities wrap" id="utilities" aria-labelledby="utilities-title">
+      <div class="section-head">
+        <h2 id="utilities-title">Built-in tools</h2>
+        <p class="desc">Two small helpers that run entirely in your browser. Nothing you type here is stored or sent anywhere.</p>
+      </div>
+
+      <div class="utility-grid">
+        <article class="card utility" id="dork-builder" aria-labelledby="dork-title">
+          <h3 id="dork-title">Google dork builder</h3>
+          <p class="desc">Combine search operators with the domain above, then open the query on Google or Bing, or copy the link.</p>
+
+          <div class="field">
+            <label for="dork-extra">Extra terms <span class="optional">(optional)</span></label>
+            <input id="dork-extra" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. password, confidential">
+          </div>
+
+          <fieldset class="dork-ops">
+            <legend>Operators</legend>
+            <label class="check"><input type="checkbox" data-op="site" checked> <span><code>site:</code> limit to the domain</span></label>
+            <label class="check"><input type="checkbox" data-op="filetype"> <span><code>filetype:</code></span>
+              <select id="dork-filetype" aria-label="File type">
+                <option value="pdf">pdf</option>
+                <option value="doc">doc</option>
+                <option value="docx">docx</option>
+                <option value="xls">xls</option>
+                <option value="xlsx">xlsx</option>
+                <option value="csv">csv</option>
+                <option value="txt">txt</option>
+                <option value="sql">sql</option>
+                <option value="json">json</option>
+                <option value="xml">xml</option>
+                <option value="log">log</option>
+                <option value="env">env</option>
+                <option value="bak">bak</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" data-op="inurl"> <span><code>inurl:</code></span>
+              <input type="text" id="dork-inurl" class="mini" spellcheck="false" autocomplete="off" placeholder="api" aria-label="inurl value">
+            </label>
+            <label class="check"><input type="checkbox" data-op="intitle"> <span><code>intitle:</code></span>
+              <input type="text" id="dork-intitle" class="mini" spellcheck="false" autocomplete="off" placeholder="index of" aria-label="intitle value">
+            </label>
+            <label class="check"><input type="checkbox" data-op="intext"> <span><code>intext:</code></span>
+              <input type="text" id="dork-intext" class="mini" spellcheck="false" autocomplete="off" placeholder="swagger" aria-label="intext value">
+            </label>
+            <label class="check"><input type="checkbox" data-op="ext"> <span><code>ext:</code></span>
+              <input type="text" id="dork-ext" class="mini" spellcheck="false" autocomplete="off" placeholder="php" aria-label="ext value">
+            </label>
+          </fieldset>
+
+          <div class="field">
+            <label for="dork-query">Query</label>
+            <output id="dork-query" class="mono-box" for="domain dork-extra"></output>
+          </div>
+
+          <div class="actions">
+            <a id="dork-google" class="btn btn-primary is-off" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open in Google</a>
+            <a id="dork-bing" class="btn is-off" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open in Bing</a>
+            <button type="button" id="dork-copy-query" class="btn">Copy query</button>
+            <button type="button" id="dork-copy-google" class="btn">Copy Google link</button>
+          </div>
+          <p id="dork-status" class="tool-status" role="status"></p>
+        </article>
+
+        <article class="card utility" id="encoding-toolkit" aria-labelledby="enc-title">
+          <h3 id="enc-title">Encoding toolkit</h3>
+          <p class="desc">Encode or decode Base64, URL, and hex, or inspect a JSON Web Token.</p>
+
+          <div class="field">
+            <label for="enc-input">Input</label>
+            <textarea id="enc-input" class="mono-area" rows="5" spellcheck="false" autocomplete="off" placeholder="Paste text, encoded data, or a JWT"></textarea>
+          </div>
+
+          <div class="actions" role="group" aria-label="Base64">
+            <span class="group-label">Base64</span>
+            <button type="button" class="btn" data-enc="b64e">Encode</button>
+            <button type="button" class="btn" data-enc="b64d">Decode</button>
+          </div>
+          <div class="actions" role="group" aria-label="URL">
+            <span class="group-label">URL</span>
+            <button type="button" class="btn" data-enc="urle">Encode</button>
+            <button type="button" class="btn" data-enc="urld">Decode</button>
+          </div>
+          <div class="actions" role="group" aria-label="Hex">
+            <span class="group-label">Hex</span>
+            <button type="button" class="btn" data-enc="hexe">Encode</button>
+            <button type="button" class="btn" data-enc="hexd">Decode</button>
+          </div>
+          <div class="actions" role="group" aria-label="JWT">
+            <span class="group-label">JWT</span>
+            <button type="button" class="btn" data-enc="jwt">Decode JWT</button>
+          </div>
+
+          <div class="field out-field">
+            <div class="out-head">
+              <label for="enc-output">Output</label>
+              <button type="button" id="enc-copy" class="btn btn-small">Copy output</button>
+            </div>
+            <textarea id="enc-output" class="mono-area" rows="5" readonly spellcheck="false" aria-live="polite"></textarea>
+          </div>
+
+          <div id="jwt-parts" class="jwt-parts" hidden>
+            <p class="jwt-label">Decode only, no signature verification. Anyone can read or change these values; never treat them as trusted.</p>
+            <div class="field">
+              <label for="jwt-header">Header</label>
+              <textarea id="jwt-header" class="mono-area" rows="4" readonly spellcheck="false"></textarea>
+            </div>
+            <div class="field">
+              <label for="jwt-payload">Payload</label>
+              <textarea id="jwt-payload" class="mono-area" rows="6" readonly spellcheck="false"></textarea>
+            </div>
+            <p id="jwt-times" class="hint"></p>
+          </div>
+          <p id="enc-status" class="tool-status" role="status"></p>
+        </article>
+      </div>
     </section>
   </main>
 

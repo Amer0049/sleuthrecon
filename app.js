@@ -511,13 +511,22 @@
 
     function render() {
       var domainResult = normalizeDomain(domainInput.value);
-      var query = buildDorkQuery(domainResult.ok ? domainResult.value : "", readOptions());
+      var opts = readOptions();
+      var domain = domainResult.ok ? domainResult.value : "";
+      var query = buildDorkQuery(domain, opts);
       current.query = query;
       current.google = buildSearchUrl("google", query);
       queryOut.textContent = query || "Choose at least one operator or enter extra terms.";
       setLink(google, current.google);
       setLink(bing, buildSearchUrl("bing", query));
-      status.textContent = "";
+      if (opts.site && !domain) {
+        status.classList.remove("is-error");
+        status.textContent = query
+          ? "site: is skipped because the Domain field above is empty or invalid. The rest of the query still works."
+          : "Enter a domain in the Domain field above, or add extra terms or other operators.";
+      } else {
+        status.textContent = "";
+      }
     }
 
     function flash(message) {
@@ -533,16 +542,48 @@
       copyText(current.google).then(function () { flash("Google link copied."); }, function () { flash("Copy failed. Open the link and copy it from the address bar."); });
     });
 
+    var card = document.getElementById("dork-builder");
     [domainInput, extra].concat(ops).forEach(function (el) {
       el.addEventListener("input", render);
       el.addEventListener("change", render);
     });
-    ["filetype", "inurl", "intitle", "intext", "ext"].forEach(function (op) {
+    if (card) {
+      ["input", "change", "keyup", "paste", "cut"].forEach(function (type) {
+        card.addEventListener(type, function () {
+          if (type === "paste" || type === "cut") {
+            setTimeout(render, 0);
+          } else {
+            render();
+          }
+        });
+      });
+    }
+    // Typing a value into an operator's text box turns that operator on.
+    ["inurl", "intitle", "intext", "ext"].forEach(function (op) {
       var field = document.getElementById("dork-" + op);
-      if (field) field.addEventListener("input", render);
+      var box = document.querySelector('#dork-builder input[data-op="' + op + '"]');
+      if (!field || !box) return;
+      field.addEventListener("input", function () {
+        if (field.value.trim() && !box.checked) box.checked = true;
+        render();
+      });
+    });
+    [google, bing].forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        if (!link.getAttribute("href")) event.preventDefault();
+      });
     });
     render();
   }
+
+  var ENC_LABELS = {
+    b64e: "Base64 encode",
+    b64d: "Base64 decode",
+    urle: "URL encode",
+    urld: "URL decode",
+    hexe: "Hex encode",
+    hexd: "Hex decode"
+  };
 
   function bindEncodingToolkit() {
     var input = document.getElementById("enc-input");
@@ -560,6 +601,15 @@
       button.addEventListener("click", function () {
         var mode = button.getAttribute("data-enc");
         status.textContent = "";
+        status.classList.remove("is-error");
+        if (!input.value) {
+          jwtParts.hidden = true;
+          output.value = "";
+          status.textContent = "Type or paste something in the Input box first.";
+          status.classList.add("is-error");
+          input.focus();
+          return;
+        }
         if (mode === "jwt") {
           var jwt = decodeJwt(input.value);
           if (!jwt.ok) {
@@ -588,6 +638,7 @@
         }
         output.value = result.value;
         status.classList.remove("is-error");
+        status.textContent = ENC_LABELS[mode] ? ENC_LABELS[mode] + " done." : "Done.";
       });
     });
 

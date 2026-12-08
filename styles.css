@@ -594,6 +594,44 @@ h1 {
   color: #d98989;
 }
 
+/* Fallbacks so the built-in tools stay styled even if an outdated stylesheet is cached. */
+.utilities .btn,
+.utilities a.btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  color: #e8eef6;
+  background: #1a2430;
+  border: 1px solid #2c3a4c;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 550;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.utilities .btn.btn-primary, .utilities a.btn.btn-primary {
+  color: #0b1016;
+  background: #4ecdc4;
+  border-color: #4ecdc4;
+}
+
+.utilities .btn.is-off {
+  color: #3a4656;
+  background: #121821;
+  border-color: #22303e;
+}
+
+.utilities .dork-ops {
+  display: block;
+}
+
+.utilities .check {
+  display: flex;
+}
+
 @media (max-width: 800px) {
   .wrap {
     width: min(1080px, calc(100% - 28px));
